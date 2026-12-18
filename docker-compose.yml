@@ -30,6 +30,7 @@ services:
       LOCAL_LLM_MODEL: ${LOCAL_LLM_MODEL:-qwen2.5:7b}
       LOCAL_LLM_API_KEY: ${LOCAL_LLM_API_KEY:-ollama}
       LOCAL_GPU_HOURLY_COST_USD: ${LOCAL_GPU_HOURLY_COST_USD:-0.0}
+      ENABLE_MISSING_FIELD_VERIFICATION: ${ENABLE_MISSING_FIELD_VERIFICATION:-true}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     ports:

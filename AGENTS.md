@@ -9,7 +9,7 @@ Quick orientation for making fast, safe changes to this repository with a coding
   - `RawInvoiceExtraction` / `RawLineItem` (LLM structured output schema; uses JSON-schema-safe `float`)
   - `ValidatedInvoice` / `ValidatedLineItem` (exact `Decimal` domain models)
   - `InvoiceCreateRequest` / `InvoiceResponse` / `ExtractionMetadata` (API contracts)
-- `app/extractor.py` — `Extractor` protocol + `GeminiExtractor` (`google-genai` Interactions API, `store=False`) + `OpenAICompatibleExtractor` (Ollama / vLLM `/v1/chat/completions`).
+- `app/extractor.py` — `Extractor` protocol + `GeminiExtractor` (`google-genai` Interactions API, `store=False`) + `OpenAICompatibleExtractor` (Ollama / vLLM `/v1/chat/completions`), plus single targeted `MissingFieldsVerification` retry when a required header is `null` (`ENABLE_MISSING_FIELD_VERIFICATION`).
 - `app/validator.py` — Pure deterministic normalization & validation (exact `Decimal`, calendar date cross-checks, currency ISO 4217 normalization, required fields, total sum check).
 - `app/db.py` — `psycopg` v3 connection pool, idempotent SQL migration runner (`migrations/*.sql`), transactional `InvoiceRepository`.
 - `app/main.py` — FastAPI app, `lifespan`, routes (`/health`, `POST /invoices`, `GET /invoices/{id}`, `GET /invoices`).

@@ -7,12 +7,18 @@ from uuid import UUID, uuid4
 from fastapi.testclient import TestClient
 
 from app.config import Settings
-from app.extractor import ExtractionError, GeminiExtractor, OpenAICompatibleExtractor
+from app.extractor import (
+    ExtractionError,
+    GeminiExtractor,
+    OpenAICompatibleExtractor,
+    _run_with_verification,
+)
 from app.main import app, get_extractor, get_repository
 from app.schemas import (
     ExtractionMetadata,
     ExtractionResult,
     InvoiceResponse,
+    MissingFieldsVerification,
     RawInvoiceExtraction,
     RawLineItem,
     ValidatedInvoice,
@@ -202,3 +208,85 @@ def test_gemini_and_local_cost_calculation() -> None:
 
     local_gpu = OpenAICompatibleExtractor(Settings(llm_provider="local", local_gpu_hourly_cost_usd=1.0))
     assert local_gpu._compute_local_cost(latency_ms=3600) == Decimal("0.00100000")
+
+
+def test_targeted_verification_recovers_missing_header_and_sums_usage() -> None:
+    calls: list[str] = []
+
+    def fake_invoke(model_cls, system_prompt, user_input):
+        calls.append(model_cls.__name__)
+        if model_cls is RawInvoiceExtraction:
+            return (
+                RawInvoiceExtraction(
+                    supplier_name=None,
+                    invoice_number="INV-42",
+                    invoice_date_raw="2026-10-05",
+                    invoice_date="2026-10-05",
+                    currency="SAR",
+                    total=100.0,
+                    tax_amount=0.0,
+                    line_items=[RawLineItem(description="Item", quantity=1, unit_price=100.0, amount=100.0)],
+                ),
+                ExtractionMetadata(
+                    provider="local",
+                    model="qwen2.5:7b",
+                    input_tokens=500,
+                    output_tokens=150,
+                    cost_usd=Decimal("0.0005"),
+                    latency_ms=800,
+                ),
+            )
+        assert model_cls is MissingFieldsVerification
+        return (
+            MissingFieldsVerification(
+                supplier_name="Recovered Print Works",
+                invoice_number="SHOULD-NOT-OVERWRITE",
+                currency="USD",
+                total=999.0,
+            ),
+            ExtractionMetadata(
+                provider="local",
+                model="qwen2.5:7b",
+                input_tokens=300,
+                output_tokens=40,
+                cost_usd=Decimal("0.0002"),
+                latency_ms=250,
+            ),
+        )
+
+    result = _run_with_verification("raw invoice", fake_invoke, enable_verification=True)
+    assert calls == ["RawInvoiceExtraction", "MissingFieldsVerification"]
+    assert result.extraction.supplier_name == "Recovered Print Works"
+    # Existing pass-1 fields must never be overwritten by the verification pass
+    assert result.extraction.invoice_number == "INV-42"
+    assert result.extraction.currency == "SAR"
+    assert result.extraction.total == 100.0
+    # Token counts, cost, and latency are summed honestly across both passes
+    assert result.meta.input_tokens == 800
+    assert result.meta.output_tokens == 190
+    assert result.meta.cost_usd == Decimal("0.00070000")
+    assert result.meta.latency_ms == 1050
+
+
+def test_targeted_verification_skipped_when_all_headers_present() -> None:
+    calls: list[str] = []
+
+    def fake_invoke(model_cls, system_prompt, user_input):
+        calls.append(model_cls.__name__)
+        return (
+            RawInvoiceExtraction(
+                supplier_name="Complete Supplier",
+                invoice_number="INV-1",
+                invoice_date_raw="2026-10-05",
+                invoice_date="2026-10-05",
+                currency="USD",
+                total=100.0,
+                tax_amount=0.0,
+                line_items=[],
+            ),
+            ExtractionMetadata(provider="local", model="qwen2.5:7b"),
+        )
+
+    _run_with_verification("raw invoice", fake_invoke, enable_verification=True)
+    assert calls == ["RawInvoiceExtraction"]
+

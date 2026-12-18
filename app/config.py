@@ -71,6 +71,7 @@ class Settings(BaseSettings):
     # HTTP & retry controls
     llm_timeout_seconds: float = 120.0
     llm_max_retries: int = 2
+    enable_missing_field_verification: bool = True
 
     # Optional pricing overrides (USD per 1M tokens)
     model_input_price_per_1m: float | None = None

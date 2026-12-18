@@ -81,7 +81,9 @@ curl -s -X POST http://localhost:8000/invoices \
 
 ## Benchmark Results (`samples_v0.1`)
 
+Both providers were evaluated end-to-end against `POST /invoices` using the exact same extraction prompt, schema, targeted missing-header verification pass, and deterministic validator:
+
 | Provider / Model | Field Accuracy | Accepted / Rejected | Avg Cost / Doc | Avg Latency | Notes |
 |---|---:|---:|---:|---:|---|
-| `gemini` / `gemini-3.5-flash-lite` | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000863** | 31.1 s | All 8 fields 10/10; exact rejection reasons |
-| `local` / `qwen2.5:7b` (Ollama, Apple M4) | **75/80 (93.8%)** | 5 / 5 | **$0.000000** API | 12.7 s | 100% air-gapped; 10/10 on dates, currency, totals, tax, and line items |
+| `gemini` / `gemini-3.5-flash-lite` | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000887** | 18.5 s | All 8 fields 10/10; exact rejection reasons |
+| `local` / `qwen2.5:7b` (Ollama, Apple M4) | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000000** API | 14.3 s | 100% air-gapped; steady 8.5s–17.2s latency |

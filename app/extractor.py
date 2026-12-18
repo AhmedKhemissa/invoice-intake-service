@@ -3,21 +3,28 @@ from __future__ import annotations
 import logging
 import re
 import time
+from collections.abc import Callable
 from decimal import Decimal
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 from google import genai
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
-from app.schemas import ExtractionMetadata, ExtractionResult, RawInvoiceExtraction
+from app.schemas import (
+    ExtractionMetadata,
+    ExtractionResult,
+    MissingFieldsVerification,
+    RawInvoiceExtraction,
+)
 
 logger = logging.getLogger(__name__)
 
 ONE_MILLION = Decimal(1000000)
 MS_PER_HOUR = Decimal(3600000)
 CODE_FENCE_RE = re.compile(r"^```(?:json)?\s*|\s*```$", re.IGNORECASE)
+VERIFIABLE_HEADER_FIELDS = ("supplier_name", "invoice_number", "currency", "total")
 
 EXTRACTION_SYSTEM_PROMPT = """\
 You are a precise financial document data-extraction engine.
@@ -38,6 +45,18 @@ Strict rules:
 8. Line item descriptions: keep the exact item description text without leading list numbers (e.g. `1. `) or inline quantity/price syntax (e.g. `40 x ` or `@ 32.00 = ...`).
 """
 
+VERIFICATION_SYSTEM_PROMPT = """\
+You are verifying a previous invoice extraction where one or more header fields came back null.
+Re-read the invoice text carefully and check ONLY whether the listed missing field(s) actually appear verbatim in the text.
+
+Rules:
+- For `supplier_name`: check the top letterhead line (above `INVOICE` / `TAX INVOICE` / `FACTURE` or before the first `|`) or `From:`. Never return the buyer (`Bill To:`, `To:`, `Client:`, `Customer:`).
+- For `invoice_number`: check for `Invoice No`, `Invoice #`, `Invoice`, `Facture N°`, `Reference`, `Ref`, or `Document No`.
+- For `currency`: normalize symbols (`SR` -> `SAR`, `DA` -> `DZD`, `$`/`US$` -> `USD`, `€` -> `EUR`, `£` -> `GBP`).
+- For `total`: return the exact printed grand total / amount payable / Total TTC without recalculating.
+- CRITICAL: If a field genuinely does NOT appear anywhere in the invoice text, you MUST return null for it. Never invent a value, and never copy a date or customer name into another field.
+"""
+
 
 class ExtractionError(RuntimeError):
     """Raised when the upstream LLM provider fails or returns invalid structured output."""
@@ -51,12 +70,84 @@ def _strip_code_fences(raw_text: str) -> str:
     return CODE_FENCE_RE.sub("", raw_text.strip()).strip()
 
 
-def _parse_extraction_json(raw_text: str) -> RawInvoiceExtraction:
+def _parse_json_model[TModel: BaseModel](raw_text: str, model_cls: type[TModel]) -> TModel:
     cleaned = _strip_code_fences(raw_text)
     try:
-        return RawInvoiceExtraction.model_validate_json(cleaned)
+        return model_cls.model_validate_json(cleaned)
     except ValidationError as exc:
         raise ExtractionError(f"LLM returned JSON failing schema validation: {exc}") from exc
+
+
+def _is_missing_header_value(value: object) -> bool:
+    if value is None:
+        return True
+    if isinstance(value, str):
+        cleaned = value.strip()
+        return not cleaned or cleaned.lower() in {"null", "none"}
+    return False
+
+
+def _find_missing_header_fields(extraction: RawInvoiceExtraction) -> list[str]:
+    return [
+        field
+        for field in VERIFIABLE_HEADER_FIELDS
+        if _is_missing_header_value(getattr(extraction, field))
+    ]
+
+
+def _merge_metadata(first: ExtractionMetadata, second: ExtractionMetadata) -> ExtractionMetadata:
+    return ExtractionMetadata(
+        provider=first.provider,
+        model=first.model,
+        input_tokens=first.input_tokens + second.input_tokens,
+        cached_tokens=first.cached_tokens + second.cached_tokens,
+        output_tokens=first.output_tokens + second.output_tokens,
+        thought_tokens=first.thought_tokens + second.thought_tokens,
+        cost_usd=(first.cost_usd + second.cost_usd).quantize(Decimal("0.00000001")),
+        latency_ms=first.latency_ms + second.latency_ms,
+    )
+
+
+def _run_with_verification(
+    invoice_text: str,
+    invoke: Callable[[type[Any], str, str], tuple[Any, ExtractionMetadata]],
+    *,
+    enable_verification: bool,
+) -> ExtractionResult:
+    """Run primary extraction, plus one targeted verification pass if any required header is null."""
+    extraction, meta = invoke(RawInvoiceExtraction, EXTRACTION_SYSTEM_PROMPT, invoice_text)
+    if not enable_verification:
+        return ExtractionResult(extraction=extraction, meta=meta)
+
+    missing_fields = _find_missing_header_fields(extraction)
+    if not missing_fields:
+        return ExtractionResult(extraction=extraction, meta=meta)
+
+    logger.info("Running targeted verification pass for missing header field(s): %s", missing_fields)
+    verify_input = (
+        f"Fields missing from pass 1: {', '.join(missing_fields)}\n\n"
+        f"Invoice text:\n{invoice_text}"
+    )
+    verified, verify_meta = invoke(
+        MissingFieldsVerification,
+        VERIFICATION_SYSTEM_PROMPT,
+        verify_input,
+    )
+
+    updates: dict[str, object] = {}
+    for field in missing_fields:
+        candidate = getattr(verified, field)
+        if not _is_missing_header_value(candidate):
+            updates[field] = candidate
+
+    if updates:
+        logger.info("Verification pass recovered field(s): %s", list(updates.keys()))
+        extraction = extraction.model_copy(update=updates)
+
+    return ExtractionResult(
+        extraction=extraction,
+        meta=_merge_metadata(meta, verify_meta),
+    )
 
 
 def _extract_interaction_text(interaction: object) -> str:
@@ -82,12 +173,15 @@ class GeminiExtractor:
 
     def __init__(self, settings: Settings) -> None:
         if not settings.gemini_api_key:
-            raise ValueError("GEMINI_API_KEY is required when LLM_PROVIDER=gemini.")
+            raise ValueError(
+                "GEMINI_API_KEY is required when LLM_PROVIDER=gemini. "
+                "Set it in .env or switch to LLM_PROVIDER=local for Ollama/vLLM."
+            )
         self._settings = settings
         self._model = settings.gemini_model
         self._thinking_level = settings.gemini_thinking_level
         self._max_retries = settings.llm_max_retries
-        self._schema = RawInvoiceExtraction.model_json_schema()
+        self._enable_verification = settings.enable_missing_field_verification
         self._client = genai.Client(
             api_key=settings.gemini_api_key,
             http_options={"timeout": int(settings.llm_timeout_seconds * 1000)},
@@ -110,21 +204,27 @@ class GeminiExtractor:
         ) / ONE_MILLION
         return cost.quantize(Decimal("0.00000001"))
 
-    def extract(self, invoice_text: str) -> ExtractionResult:
+    def _invoke[TModel: BaseModel](
+        self,
+        model_cls: type[TModel],
+        system_prompt: str,
+        user_input: str,
+    ) -> tuple[TModel, ExtractionMetadata]:
+        schema = model_cls.model_json_schema()
         last_error: Exception | None = None
         for attempt in range(self._max_retries + 1):
             started = time.perf_counter()
             try:
                 interaction = self._client.interactions.create(
                     model=self._model,
-                    input=invoice_text,
-                    system_instruction=EXTRACTION_SYSTEM_PROMPT,
+                    input=user_input,
+                    system_instruction=system_prompt,
                     store=False,
                     generation_config={"thinking_level": self._thinking_level},
                     response_format={
                         "type": "text",
                         "mime_type": "application/json",
-                        "schema": self._schema,
+                        "schema": schema,
                     },
                 )
                 latency_ms = int((time.perf_counter() - started) * 1000)
@@ -132,7 +232,7 @@ class GeminiExtractor:
                 if not raw_json:
                     raise ExtractionError("Gemini returned an empty response.")
 
-                parsed = _parse_extraction_json(raw_json)
+                parsed = _parse_json_model(raw_json, model_cls)
                 usage = getattr(interaction, "usage", None)
                 input_tokens = int(getattr(usage, "total_input_tokens", 0) or 0)
                 cached_tokens = int(
@@ -149,18 +249,15 @@ class GeminiExtractor:
                     thought_tokens=thought_tokens,
                 )
 
-                return ExtractionResult(
-                    extraction=parsed,
-                    meta=ExtractionMetadata(
-                        provider="gemini",
-                        model=self._model,
-                        input_tokens=input_tokens,
-                        cached_tokens=cached_tokens,
-                        output_tokens=output_tokens,
-                        thought_tokens=thought_tokens,
-                        cost_usd=cost_usd,
-                        latency_ms=latency_ms,
-                    ),
+                return parsed, ExtractionMetadata(
+                    provider="gemini",
+                    model=self._model,
+                    input_tokens=input_tokens,
+                    cached_tokens=cached_tokens,
+                    output_tokens=output_tokens,
+                    thought_tokens=thought_tokens,
+                    cost_usd=cost_usd,
+                    latency_ms=latency_ms,
                 )
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
@@ -178,6 +275,13 @@ class GeminiExtractor:
 
         raise ExtractionError(f"Gemini extraction failed after retries: {last_error}") from last_error
 
+    def extract(self, invoice_text: str) -> ExtractionResult:
+        return _run_with_verification(
+            invoice_text,
+            self._invoke,
+            enable_verification=self._enable_verification,
+        )
+
 
 class OpenAICompatibleExtractor:
     """On-premise extractor for Ollama and vLLM via /v1/chat/completions."""
@@ -189,7 +293,7 @@ class OpenAICompatibleExtractor:
         self._gpu_hourly_cost = Decimal(str(settings.local_gpu_hourly_cost_usd))
         self._timeout = settings.llm_timeout_seconds
         self._max_retries = settings.llm_max_retries
-        self._schema = RawInvoiceExtraction.model_json_schema()
+        self._enable_verification = settings.enable_missing_field_verification
 
     def _compute_local_cost(self, latency_ms: int) -> Decimal:
         if self._gpu_hourly_cost <= 0:
@@ -198,7 +302,12 @@ class OpenAICompatibleExtractor:
             Decimal("0.00000001")
         )
 
-    def extract(self, invoice_text: str) -> ExtractionResult:
+    def _invoke[TModel: BaseModel](
+        self,
+        model_cls: type[TModel],
+        system_prompt: str,
+        user_input: str,
+    ) -> tuple[TModel, ExtractionMetadata]:
         url = f"{self._base_url}/chat/completions"
         headers = {
             "Authorization": f"Bearer {self._api_key}",
@@ -208,15 +317,15 @@ class OpenAICompatibleExtractor:
             "model": self._model,
             "temperature": 0,
             "messages": [
-                {"role": "system", "content": EXTRACTION_SYSTEM_PROMPT},
-                {"role": "user", "content": invoice_text},
+                {"role": "system", "content": system_prompt},
+                {"role": "user", "content": user_input},
             ],
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": "invoice_extraction",
+                    "name": model_cls.__name__,
                     "strict": True,
-                    "schema": self._schema,
+                    "schema": model_cls.model_json_schema(),
                 },
             },
         }
@@ -238,24 +347,21 @@ class OpenAICompatibleExtractor:
                 if not raw_json:
                     raise ExtractionError("Local LLM returned empty message content.")
 
-                parsed = _parse_extraction_json(raw_json)
+                parsed = _parse_json_model(raw_json, model_cls)
                 usage = body.get("usage") or {}
                 input_tokens = int(usage.get("prompt_tokens") or 0)
                 output_tokens = int(usage.get("completion_tokens") or 0)
                 cost_usd = self._compute_local_cost(latency_ms)
 
-                return ExtractionResult(
-                    extraction=parsed,
-                    meta=ExtractionMetadata(
-                        provider="local",
-                        model=self._model,
-                        input_tokens=input_tokens,
-                        cached_tokens=0,
-                        output_tokens=output_tokens,
-                        thought_tokens=0,
-                        cost_usd=cost_usd,
-                        latency_ms=latency_ms,
-                    ),
+                return parsed, ExtractionMetadata(
+                    provider="local",
+                    model=self._model,
+                    input_tokens=input_tokens,
+                    cached_tokens=0,
+                    output_tokens=output_tokens,
+                    thought_tokens=0,
+                    cost_usd=cost_usd,
+                    latency_ms=latency_ms,
                 )
             except Exception as exc:  # noqa: BLE001
                 last_error = exc
@@ -274,6 +380,13 @@ class OpenAICompatibleExtractor:
         raise ExtractionError(
             f"Local LLM extraction failed after retries: {last_error}"
         ) from last_error
+
+    def extract(self, invoice_text: str) -> ExtractionResult:
+        return _run_with_verification(
+            invoice_text,
+            self._invoke,
+            enable_verification=self._enable_verification,
+        )
 
 
 def build_extractor(settings: Settings) -> Extractor:

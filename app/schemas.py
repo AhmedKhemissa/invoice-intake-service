@@ -70,6 +70,27 @@ class RawInvoiceExtraction(BaseModel):
     )
 
 
+class MissingFieldsVerification(BaseModel):
+    """Focused schema used by the single targeted verification pass when header fields are null."""
+
+    supplier_name: str | None = Field(
+        ...,
+        description="Issuing supplier name verbatim ONLY if explicitly present in the invoice text, else null.",
+    )
+    invoice_number: str | None = Field(
+        ...,
+        description="Invoice number or reference ID verbatim ONLY if explicitly present in the invoice text, else null.",
+    )
+    currency: str | None = Field(
+        ...,
+        description="3-letter ISO 4217 currency code ONLY if explicitly indicated in the invoice text, else null.",
+    )
+    total: float | None = Field(
+        ...,
+        description="Stated grand total verbatim ONLY if explicitly present in the invoice text, else null.",
+    )
+
+
 # ---------------------------------------------------------------------------
 # Internal validated domain models (exact Decimal arithmetic)
 # ---------------------------------------------------------------------------
