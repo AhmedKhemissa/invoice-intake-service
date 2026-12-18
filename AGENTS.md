@@ -14,7 +14,7 @@ Quick orientation for making fast, safe changes to this repository with a coding
 - `app/db.py` — `psycopg` v3 connection pool, idempotent SQL migration runner (`migrations/*.sql`), transactional `InvoiceRepository`.
 - `app/main.py` — FastAPI app, `lifespan`, routes (`/health`, `POST /invoices`, `GET /invoices/{id}`, `GET /invoices`).
 - `app/eval.py` — End-to-end evaluation harness over `samples_v0.1/`.
-- `migrations/001_init.sql` — PostgreSQL schema (`invoices` + `invoice_line_items`).
+- `migrations/001_init.sql`, `migrations/002_hardening.sql` — PostgreSQL schema (`invoices` + `invoice_line_items`) with widened `TEXT` currency, `NUMERIC(20, 2/4)` amounts, and `cached_tokens`.
 
 ## Engineering Invariants (Do Not Break)
 1. **Never use binary `float` for money arithmetic.** Convert via `Decimal(str(val))` and quantize to `Decimal("0.01")` (`ROUND_HALF_UP`).

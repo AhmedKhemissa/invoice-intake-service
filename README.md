@@ -85,5 +85,5 @@ Both providers were evaluated end-to-end against `POST /invoices` using the exac
 
 | Provider / Model | Field Accuracy | Accepted / Rejected | Avg Cost / Doc | Avg Latency | Notes |
 |---|---:|---:|---:|---:|---|
-| `gemini` / `gemini-3.5-flash-lite` | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000887** | 18.5 s | All 8 fields 10/10; exact rejection reasons |
-| `local` / `qwen2.5:7b` (Ollama, Apple M4) | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000000** API | 14.3 s | 100% air-gapped; steady 8.5s–17.2s latency |
+| `gemini` / `gemini-3.5-flash-lite` | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000895** | 12.3 s | All 8 fields 10/10; exact rejection reasons |
+| `local` / `qwen2.5:7b` (Ollama, Apple M4) | **80/80 (100.0%)** | 7 / 3 (exact) | **$0.000000** API | 13.8 s | 100% air-gapped; steady 9.0s–17.0s latency |

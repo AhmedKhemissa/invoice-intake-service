@@ -7,12 +7,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_valid
 
 
 def _serialize_money(value: Decimal | None) -> float | None:
-    if value is None:
+    if value is None or not value.is_finite():
         return None
     return float(value)
 
 
 def _serialize_quantity(value: Decimal) -> int | float:
+    if not value.is_finite():
+        return 0
     normalized = value.normalize()
     if normalized == normalized.to_integral_value():
         return int(normalized)
@@ -151,17 +153,35 @@ class ExtractionResult(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+MAX_INVOICE_TEXT_CHARS = 100_000
+
+
 class InvoiceCreateRequest(BaseModel):
-    text: str = Field(..., description="Raw supplier invoice text.")
+    text: str = Field(
+        ...,
+        max_length=MAX_INVOICE_TEXT_CHARS,
+        description="Raw supplier invoice text (max 100,000 chars).",
+    )
     source_filename: str | None = Field(
-        default=None, description="Optional filename or external source identifier."
+        default=None,
+        max_length=255,
+        description="Optional filename or external source identifier.",
     )
 
     @field_validator("text")
     @classmethod
-    def text_must_not_be_blank(cls, value: str) -> str:
+    def text_must_be_valid_and_non_blank(cls, value: str) -> str:
+        if "\x00" in value:
+            raise ValueError("Invoice text must not contain NUL bytes.")
         if not value or not value.strip():
             raise ValueError("Invoice text must not be empty.")
+        return value
+
+    @field_validator("source_filename")
+    @classmethod
+    def filename_must_not_contain_nul(cls, value: str | None) -> str | None:
+        if value is not None and "\x00" in value:
+            raise ValueError("source_filename must not contain NUL bytes.")
         return value
 
 

@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated, Literal
 from uuid import UUID
 
+import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
 
 from app.config import get_settings
@@ -12,6 +14,8 @@ from app.db import InvoiceRepository
 from app.extractor import ExtractionError, Extractor, build_extractor
 from app.schemas import InvoiceCreateRequest, InvoiceResponse
 from app.validator import validate_invoice
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -72,12 +76,19 @@ def create_invoice(
         ) from exc
 
     validated = validate_invoice(extraction_result.extraction)
-    return repo.save_invoice(
-        raw_text=payload.text,
-        source_filename=payload.source_filename,
-        validated=validated,
-        meta=extraction_result.meta,
-    )
+    try:
+        return repo.save_invoice(
+            raw_text=payload.text,
+            source_filename=payload.source_filename,
+            validated=validated,
+            meta=extraction_result.meta,
+        )
+    except psycopg.Error as exc:
+        logger.exception("Failed to persist invoice in PostgreSQL")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Failed to persist invoice record.",
+        ) from exc
 
 
 @app.get("/invoices/{invoice_id}", response_model=InvoiceResponse)
