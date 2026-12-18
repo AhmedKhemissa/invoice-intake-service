@@ -1,0 +1,288 @@
+[
+  {
+    "file": "invoice_01.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Example Stationery Co.",
+    "invoice_number": "INV-2026-0142",
+    "invoice_date": "2026-10-05",
+    "currency": "SAR",
+    "total": 1842.3,
+    "tax_amount": 240.3,
+    "line_items": [
+      {
+        "description": "A4 copy paper, box of 5 reams",
+        "quantity": 12,
+        "unit_price": 89.0,
+        "amount": 1068.0
+      },
+      {
+        "description": "Blue ballpoint pens, pack of 50",
+        "quantity": 4,
+        "unit_price": 37.5,
+        "amount": 150.0
+      },
+      {
+        "description": "Desk organiser",
+        "quantity": 6,
+        "unit_price": 64.0,
+        "amount": 384.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_02.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Sample Cloud Hosting LLC",
+    "invoice_number": "SCH-88213",
+    "invoice_date": "2026-10-14",
+    "currency": "USD",
+    "total": 545.1,
+    "tax_amount": 0.0,
+    "line_items": [
+      {
+        "description": "Virtual server, 8 vCPU, monthly",
+        "quantity": 3,
+        "unit_price": 160.0,
+        "amount": 480.0
+      },
+      {
+        "description": "Object storage, per 100 GB",
+        "quantity": 7,
+        "unit_price": 2.3,
+        "amount": 16.1
+      },
+      {
+        "description": "Support plan, standard",
+        "quantity": 1,
+        "unit_price": 49.0,
+        "amount": 49.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_03.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Demo Fournitures SARL",
+    "invoice_number": "F-2026/0457",
+    "invoice_date": "2026-11-03",
+    "currency": "DZD",
+    "total": 320824.0,
+    "tax_amount": 51224.0,
+    "line_items": [
+      {
+        "description": "Chaise de bureau",
+        "quantity": 8,
+        "unit_price": 14500.0,
+        "amount": 116000.0
+      },
+      {
+        "description": "Bureau 140 cm",
+        "quantity": 4,
+        "unit_price": 32000.0,
+        "amount": 128000.0
+      },
+      {
+        "description": "Lampe de bureau",
+        "quantity": 8,
+        "unit_price": 3200.0,
+        "amount": 25600.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_04.txt",
+    "status": "rejected",
+    "rejection_reason": "Line items plus tax do not add up to the stated total.",
+    "supplier_name": "Sample Print Works",
+    "invoice_number": "PW-00731",
+    "invoice_date": "2026-10-21",
+    "currency": "SAR",
+    "total": 4539.0,
+    "tax_amount": 579.0,
+    "line_items": [
+      {
+        "description": "Brochure printing, 1,000 copies",
+        "quantity": 2,
+        "unit_price": 1450.0,
+        "amount": 2900.0
+      },
+      {
+        "description": "Roll-up banner",
+        "quantity": 3,
+        "unit_price": 320.0,
+        "amount": 960.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_05.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Example Freight Services",
+    "invoice_number": "EFS/26/1190",
+    "invoice_date": "2026-10-28",
+    "currency": "EUR",
+    "total": 740.4,
+    "tax_amount": 123.4,
+    "line_items": [
+      {
+        "description": "Pallet transport, zone 2",
+        "quantity": 5,
+        "unit_price": 118.4,
+        "amount": 592.0
+      },
+      {
+        "description": "Customs paperwork",
+        "quantity": 1,
+        "unit_price": 75.0,
+        "amount": 75.0
+      },
+      {
+        "description": "Loyalty discount",
+        "quantity": 1,
+        "unit_price": -50.0,
+        "amount": -50.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_06.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Demo Catering House",
+    "invoice_number": "DC-5521",
+    "invoice_date": "2026-11-09",
+    "currency": "SAR",
+    "total": 2386.25,
+    "tax_amount": 311.25,
+    "line_items": [
+      {
+        "description": "Lunch box, standard",
+        "quantity": 40,
+        "unit_price": 32.0,
+        "amount": 1280.0
+      },
+      {
+        "description": "Coffee service, half day",
+        "quantity": 2,
+        "unit_price": 275.0,
+        "amount": 550.0
+      },
+      {
+        "description": "Bottled water, carton",
+        "quantity": 10,
+        "unit_price": 18.5,
+        "amount": 185.0
+      },
+      {
+        "description": "Delivery",
+        "quantity": 1,
+        "unit_price": 60.0,
+        "amount": 60.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_07.txt",
+    "status": "rejected",
+    "rejection_reason": "Invoice date is not a valid date.",
+    "supplier_name": "Sample IT Parts Trading",
+    "invoice_number": "SIP-2026-309",
+    "invoice_date": null,
+    "currency": "USD",
+    "total": 2041.2,
+    "tax_amount": 97.2,
+    "line_items": [
+      {
+        "description": "USB-C dock",
+        "quantity": 10,
+        "unit_price": 84.9,
+        "amount": 849.0
+      },
+      {
+        "description": "27-inch monitor",
+        "quantity": 5,
+        "unit_price": 219.0,
+        "amount": 1095.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_08.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Example Training Institute",
+    "invoice_number": "ETI-0064",
+    "invoice_date": "2026-11-12",
+    "currency": "EUR",
+    "total": 4320.0,
+    "tax_amount": 0.0,
+    "line_items": [
+      {
+        "description": "Two-day workshop, per participant",
+        "quantity": 9,
+        "unit_price": 480.0,
+        "amount": 4320.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_09.txt",
+    "status": "rejected",
+    "rejection_reason": "Required field missing: invoice number.",
+    "supplier_name": "Demo Maintenance Co.",
+    "invoice_number": null,
+    "invoice_date": "2026-11-16",
+    "currency": "SAR",
+    "total": 2070.0,
+    "tax_amount": 270.0,
+    "line_items": [
+      {
+        "description": "Air-conditioning service visit",
+        "quantity": 6,
+        "unit_price": 210.0,
+        "amount": 1260.0
+      },
+      {
+        "description": "Filter replacement",
+        "quantity": 12,
+        "unit_price": 45.0,
+        "amount": 540.0
+      }
+    ]
+  },
+  {
+    "file": "invoice_10.txt",
+    "status": "accepted",
+    "rejection_reason": null,
+    "supplier_name": "Sample Translation Bureau",
+    "invoice_number": "STB-26-0918",
+    "invoice_date": "2026-11-18",
+    "currency": "USD",
+    "total": 1986.6,
+    "tax_amount": 180.6,
+    "line_items": [
+      {
+        "description": "Translation, per word",
+        "quantity": 18450,
+        "unit_price": 0.08,
+        "amount": 1476.0
+      },
+      {
+        "description": "Proofreading, per hour",
+        "quantity": 6,
+        "unit_price": 35.0,
+        "amount": 210.0
+      },
+      {
+        "description": "Rush fee",
+        "quantity": 1,
+        "unit_price": 120.0,
+        "amount": 120.0
+      }
+    ]
+  }
+]

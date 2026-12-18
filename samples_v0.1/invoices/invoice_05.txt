@@ -1,0 +1,15 @@
+INVOICE
+From: Example Freight Services
+To: Demo Client Ltd
+Reference: EFS/26/1190
+Issued on Oct 28, 2026
+
+1. Pallet transport, zone 2 - 5 x EUR 118.40 = EUR 592.00
+2. Customs paperwork - 1 x EUR 75.00 = EUR 75.00
+3. Loyalty discount - 1 x EUR -50.00 = EUR -50.00
+
+Net amount: EUR 617.00
+Tax (20%): EUR 123.40
+Amount payable: EUR 740.40
+
+Thank you for your business.

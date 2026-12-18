@@ -1,0 +1,29 @@
+[project]
+name = "invoice-intake-service"
+version = "0.1.0"
+description = "Containerized supplier invoice intake service with LLM extraction and deterministic validation"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "google-genai>=3.8.0",
+    "httpx>=0.28.0",
+    "psycopg[binary,pool]>=3.2.0",
+    "pydantic>=2.10.0",
+    "pydantic-settings>=2.7.0",
+    "uvicorn[standard]>=0.32.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"

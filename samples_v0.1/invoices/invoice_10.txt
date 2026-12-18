@@ -1,0 +1,19 @@
+Sample Translation Bureau
+TAX INVOICE
+
+Invoice No: STB-26-0918
+Invoice Date: 18 November 2026
+Bill To: Demo Client Ltd
+Currency: US$
+
+Description                                  Qty    Unit Price        Amount
+----------------------------------------------------------------------------
+Translation, per word                      18450          0.08      1,476.00
+Proofreading, per hour                         6         35.00        210.00
+Rush fee                                       1        120.00        120.00
+----------------------------------------------------------------------------
+                                                      Subtotal      1,806.00
+                                                       VAT 10%        180.60
+                                                     TOTAL DUE      1,986.60
+
+Payment terms: 30 days.

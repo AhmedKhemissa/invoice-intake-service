@@ -1,0 +1,13 @@
+Demo Fournitures SARL
+FACTURE N° F-2026/0457
+Date : 03/11/2026
+Client : Demo Client Ltd
+
+Désignation                    Qté     Prix unitaire           Montant
+Chaise de bureau                 8      14 500,00 DA     116 000,00 DA
+Bureau 140 cm                    4      32 000,00 DA     128 000,00 DA
+Lampe de bureau                  8       3 200,00 DA      25 600,00 DA
+
+Total HT : 269 600,00 DA
+TVA 19 % : 51 224,00 DA
+Total TTC : 320 824,00 DA

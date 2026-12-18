@@ -1,0 +1,18 @@
+Sample IT Parts Trading
+TAX INVOICE
+
+Invoice No: SIP-2026-309
+Invoice Date: 31/02/2026
+Bill To: Demo Client Ltd
+Currency: USD
+
+Description                                  Qty    Unit Price        Amount
+----------------------------------------------------------------------------
+USB-C dock                                    10         84.90        849.00
+27-inch monitor                                5        219.00      1,095.00
+----------------------------------------------------------------------------
+                                                      Subtotal      1,944.00
+                                                        VAT 5%         97.20
+                                                     TOTAL DUE      2,041.20
+
+Payment terms: 30 days.

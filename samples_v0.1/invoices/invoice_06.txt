@@ -1,0 +1,3 @@
+Demo Catering House | Invoice DC-5521 | 2026-11-09 | Customer: Demo Client Ltd
+40 x Lunch box, standard @ 32.00 = 1,280.00; 2 x Coffee service, half day @ 275.00 = 550.00; 10 x Bottled water, carton @ 18.50 = 185.00; 1 x Delivery @ 60.00 = 60.00.
+Subtotal SR 2,075.00, tax 15% SR 311.25, total SR 2,386.25.

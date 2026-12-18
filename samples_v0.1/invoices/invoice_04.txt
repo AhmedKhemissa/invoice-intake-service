@@ -1,0 +1,18 @@
+Sample Print Works
+TAX INVOICE
+
+Invoice No: PW-00731
+Invoice Date: 2026-10-21
+Bill To: Demo Client Ltd
+Currency: SAR
+
+Description                                  Qty    Unit Price        Amount
+----------------------------------------------------------------------------
+Brochure printing, 1,000 copies                2      1,450.00      2,900.00
+Roll-up banner                                 3        320.00        960.00
+----------------------------------------------------------------------------
+                                                      Subtotal      3,860.00
+                                                       VAT 15%        579.00
+                                                     TOTAL DUE      4,539.00
+
+Payment terms: 30 days.

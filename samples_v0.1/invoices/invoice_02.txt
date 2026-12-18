@@ -1,0 +1,15 @@
+INVOICE
+From: Sample Cloud Hosting LLC
+To: Demo Client Ltd
+Reference: SCH-88213
+Issued on 14 October 2026
+
+1. Virtual server, 8 vCPU, monthly - 3 x $ 160.00 = $ 480.00
+2. Object storage, per 100 GB - 7 x $ 2.30 = $ 16.10
+3. Support plan, standard - 1 x $ 49.00 = $ 49.00
+
+Net amount: $ 545.10
+Tax (0%): $ 0.00
+Amount payable: $ 545.10
+
+Thank you for your business.

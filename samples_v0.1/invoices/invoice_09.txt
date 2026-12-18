@@ -1,0 +1,13 @@
+INVOICE
+From: Demo Maintenance Co.
+To: Demo Client Ltd
+Issued on 2026-11-16
+
+1. Air-conditioning service visit - 6 x SAR 210.00 = SAR 1,260.00
+2. Filter replacement - 12 x SAR 45.00 = SAR 540.00
+
+Net amount: SAR 1,800.00
+Tax (15%): SAR 270.00
+Amount payable: SAR 2,070.00
+
+Thank you for your business.
