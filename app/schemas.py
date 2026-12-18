@@ -37,35 +37,35 @@ class RawLineItem(BaseModel):
 
 class RawInvoiceExtraction(BaseModel):
     supplier_name: str | None = Field(
-        default=None,
+        ...,
         description="Supplier / issuer company name as written, or null if missing.",
     )
     invoice_number: str | None = Field(
-        default=None,
+        ...,
         description="Invoice number or reference ID as written, or null if absent. Never invent one.",
     )
     invoice_date_raw: str | None = Field(
-        default=None,
+        ...,
         description="Exact date text as written on the invoice (e.g. '31/02/2026'), or null if absent.",
     )
     invoice_date: str | None = Field(
-        default=None,
+        ...,
         description="ISO 8601 date YYYY-MM-DD ONLY if the written date is a valid calendar date; null if invalid or absent.",
     )
     currency: str | None = Field(
-        default=None,
+        ...,
         description="3-letter ISO 4217 currency code (e.g. SAR, USD, EUR, DZD), or null if absent.",
     )
     total: float | None = Field(
-        default=None,
+        ...,
         description="Stated grand total / amount payable / Total TTC verbatim as written on the invoice; never recalculate.",
     )
     tax_amount: float | None = Field(
-        default=None,
+        ...,
         description="Stated tax / VAT / TVA amount as written (0.0 if 0% or zero tax), or null if absent.",
     )
     line_items: list[RawLineItem] = Field(
-        default_factory=list,
+        ...,
         description="Ordered list of line items, including discounts as items with negative unit_price and amount.",
     )
 
