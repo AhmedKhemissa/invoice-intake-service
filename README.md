@@ -28,14 +28,14 @@ docker compose up -d --build
 ### 3. Run the 10-Sample Evaluation (One Command)
 ```bash
 make eval
-# Equivalent: docker compose exec -T api uv run --no-sync python -m app.eval
+# Equivalent: docker compose exec -T api python -m app.eval
 ```
 This sends all 10 invoices in `samples_v0.1/invoices/` through the live `POST /invoices` endpoint, compares all 8 required fields against `samples_v0.1/expected.json`, and prints per-field accuracy and per-document cost.
 
 ### 4. Run Offline Unit & API Tests
 ```bash
 make test
-# Equivalent: docker compose exec -T api uv run --no-sync pytest -v
+# Equivalent: docker compose exec -T api pytest -v
 ```
 
 ---

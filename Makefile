@@ -16,10 +16,10 @@ logs:
 	docker compose logs -f api
 
 eval:
-	docker compose exec -T api uv run --no-sync python -m app.eval
+	docker compose exec -T api python -m app.eval
 
 test:
-	docker compose exec -T api uv run --no-sync pytest -v
+	docker compose exec -T api pytest -v
 
 lint:
 	uv run ruff check app tests

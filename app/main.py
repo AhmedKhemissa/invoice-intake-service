@@ -8,6 +8,7 @@ from uuid import UUID
 
 import psycopg
 from fastapi import Depends, FastAPI, HTTPException, Query, Request, status
+from fastapi.responses import JSONResponse
 
 from app.config import get_settings
 from app.db import InvoiceRepository
@@ -15,6 +16,10 @@ from app.extractor import ExtractionError, Extractor, build_extractor
 from app.schemas import InvoiceCreateRequest, InvoiceResponse
 from app.validator import validate_invoice
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
 logger = logging.getLogger(__name__)
 
 
@@ -24,13 +29,20 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     repo = InvoiceRepository(settings.database_url)
     repo.open()
     repo.run_migrations()
+    extractor = build_extractor(settings)
 
     app.state.settings = settings
     app.state.repo = repo
-    app.state.extractor = build_extractor(settings)
+    app.state.extractor = extractor
+    logger.info(
+        "Service ready (provider=%s, model=%s)",
+        settings.llm_provider,
+        settings.gemini_model if settings.llm_provider == "gemini" else settings.local_llm_model,
+    )
     try:
         yield
     finally:
+        extractor.close()
         repo.close()
 
 
@@ -39,6 +51,15 @@ app = FastAPI(
     version="0.1.0",
     lifespan=lifespan,
 )
+
+
+@app.exception_handler(psycopg.Error)
+def handle_database_error(_request: Request, exc: psycopg.Error) -> JSONResponse:
+    logger.exception("PostgreSQL error during request", exc_info=exc)
+    return JSONResponse(
+        status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        content={"detail": "Database temporarily unavailable."},
+    )
 
 
 def get_repository(request: Request) -> InvoiceRepository:
@@ -76,19 +97,12 @@ def create_invoice(
         ) from exc
 
     validated = validate_invoice(extraction_result.extraction)
-    try:
-        return repo.save_invoice(
-            raw_text=payload.text,
-            source_filename=payload.source_filename,
-            validated=validated,
-            meta=extraction_result.meta,
-        )
-    except psycopg.Error as exc:
-        logger.exception("Failed to persist invoice in PostgreSQL")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Failed to persist invoice record.",
-        ) from exc
+    return repo.save_invoice(
+        raw_text=payload.text,
+        source_filename=payload.source_filename,
+        validated=validated,
+        meta=extraction_result.meta,
+    )
 
 
 @app.get("/invoices/{invoice_id}", response_model=InvoiceResponse)

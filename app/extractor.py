@@ -84,6 +84,7 @@ class ExtractionError(RuntimeError):
 
 class Extractor(Protocol):
     def extract(self, invoice_text: str) -> ExtractionResult: ...
+    def close(self) -> None: ...
 
 
 def _strip_code_fences(raw_text: str) -> str:
@@ -300,6 +301,11 @@ class GeminiExtractor:
             enable_verification=self._enable_verification,
         )
 
+    def close(self) -> None:
+        close_fn = getattr(self._client, "close", None)
+        if callable(close_fn):
+            close_fn()
+
 
 class OpenAICompatibleExtractor:
     """On-premise extractor for Ollama and vLLM via /v1/chat/completions."""
@@ -312,6 +318,13 @@ class OpenAICompatibleExtractor:
         self._timeout = settings.llm_timeout_seconds
         self._max_retries = settings.llm_max_retries
         self._enable_verification = settings.enable_missing_field_verification
+        self._client = httpx.Client(
+            timeout=self._timeout,
+            limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+        )
+
+    def close(self) -> None:
+        self._client.close()
 
     def _compute_local_cost(self, latency_ms: int) -> Decimal:
         if self._gpu_hourly_cost <= 0:
@@ -352,10 +365,9 @@ class OpenAICompatibleExtractor:
         for attempt in range(self._max_retries + 1):
             started = time.perf_counter()
             try:
-                with httpx.Client(timeout=self._timeout) as client:
-                    response = client.post(url, headers=headers, json=payload)
-                    response.raise_for_status()
-                    body = response.json()
+                response = self._client.post(url, headers=headers, json=payload)
+                response.raise_for_status()
+                body = response.json()
 
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 choices = body.get("choices") or []

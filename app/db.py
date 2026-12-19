@@ -38,11 +38,12 @@ class InvoiceRepository:
 
     def run_migrations(self) -> None:
         migration_files = sorted(MIGRATIONS_DIR.glob("*.sql"))
-        with self._pool.connection() as conn:
+        with self._pool.connection() as conn, conn.transaction():
+            # Serialize DDL across concurrent workers/replicas starting at the same time.
+            conn.execute("SELECT pg_advisory_xact_lock(84729103)")
             for sql_file in migration_files:
                 sql = sql_file.read_text(encoding="utf-8")
                 conn.execute(sql)
-            conn.commit()
 
     def healthcheck(self) -> bool:
         try:

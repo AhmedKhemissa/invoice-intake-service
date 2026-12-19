@@ -59,7 +59,7 @@ class Settings(BaseSettings):
 
     # Google Gemini configuration (google-genai Interactions API)
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-3.5-flash-lite"
     gemini_thinking_level: Literal["minimal", "low", "medium", "high", "xhigh"] = "low"
 
     # On-premise / local OpenAI-compatible configuration (Ollama or vLLM)
