@@ -25,6 +25,7 @@
 
 ## What I Would Do With Two More Days
 
-- **Reliability & routing:** Automatic provider/model fallback (`gemini-3.5-flash-lite` → `gemini-4-hydrogen` → on-prem vLLM) on `503`/timeouts, plus idempotency keys (`(supplier_name, invoice_number)` or content hash) to prevent duplicate ingestion.
-- **Ingestion & ERP integration:** PDF/image OCR preprocessing, per-line `quantity * unit_price == amount` validation with configurable rounding tolerance, an async batch queue, and ERP webhooks / human review queue for rejected invoices.
-- **Observability & evals:** Prompt/schema version tracking per DB row, expanded 100+ invoice regression set (Arabic/French/English, multi-page tables, credit notes, VAT-inclusive totals), and CI gating (`app.eval --fail-under 0.98`).
+- **Reliability, scale & DB ops:** Automatic provider/model failover (`gemini-3.5-flash-lite` → `gemini-4-hydrogen` → multi-worker on-prem vLLM) on `503`/SLO breaches, idempotency keys (`(supplier_name, invoice_number)` / content hash) to prevent duplicate ingestion, async batch queue (`202 Accepted` + DLQ), and Alembic versioned migrations.
+- **Ingestion, accounting & ERP integration:** PDF/image OCR and structured e-invoice XML (e.g., ZATCA/UBL), per-line `quantity * unit_price == amount` with configurable rounding tolerance, multi-VAT / *timbre fiscal* rules, raw LLM JSONB audit storage for replayability, and ERP webhooks + human review queue for rejected invoices.
+- **Security & cost governance:** API auth + multi-tenant isolation (PostgreSQL RLS), per-client rate limits and spend caps, PII/tax-ID redaction (IBAN, NIF/NIS, VAT), and substring grounding checks verifying extracted IDs against `raw_text`.
+- **Observability & continuous evals:** OpenTelemetry traces (`X-Request-ID`), latency/rejection/cost dashboards, prompt/schema version tracking per DB row, an expanded 100+ multilingual invoice regression set (Arabic/French/English, credit notes, VAT-inclusive totals), and CI gating (`app.eval --fail-under 0.98`).
