@@ -10,6 +10,113 @@ A containerized HTTP service that extracts structured fields from supplier invoi
 
 ---
 
+## System Architecture
+
+![Supplier Invoice Intake Service — System Architecture](./docs/images/system-architecture.jpg)
+
+### Processing & Validation Pipeline
+
+![Invoice Processing & Validation Pipeline](./docs/images/validation-pipeline.jpg)
+
+<details>
+<summary><strong>Interactive Mermaid Diagrams (Module Dependencies, Request Sequence & Database Schema)</strong></summary>
+
+#### Module Dependency Graph
+```mermaid
+flowchart LR
+    eval["app/eval.py (CLI HTTP Client)"]
+    main["app/main.py (FastAPI Routes & Lifespan)"]
+    config["app/config.py (Settings & Pricing)"]
+    schemas["app/schemas.py (Pydantic v2 Models)"]
+    extractor["app/extractor.py (Gemini & Ollama/vLLM)"]
+    validator["app/validator.py (Deterministic Rules)"]
+    db["app/db.py (psycopg Pool & CRUD)"]
+    mig["migrations/001_init.sql & 002_hardening.sql"]
+
+    eval -- "HTTP POST /invoices & GET /health" --> main
+    main --> config
+    main --> schemas
+    main --> extractor
+    main --> validator
+    main --> db
+    extractor --> config
+    extractor --> schemas
+    validator --> schemas
+    db --> schemas
+    db -- "advisory-locked startup DDL" --> mig
+```
+
+#### End-to-End Request Sequence (`POST /invoices`)
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client / app/eval.py
+    participant API as FastAPI (app/main.py)
+    participant EXT as Extractor (app/extractor.py)
+    participant LLM as Gemini or Ollama/vLLM
+    participant VAL as Validator (app/validator.py)
+    participant DB as PostgreSQL (app/db.py)
+
+    C->>API: POST /invoices {"text", "source_filename"}
+    Note over API: Pydantic validates non-blank, no NUL bytes, <= 100k chars (else HTTP 422)
+    API->>EXT: extract(payload.text)
+    EXT->>LLM: Pass 1: <invoice_document> + RawInvoiceExtraction JSON Schema
+    LLM-->>EXT: Raw JSON + token usage
+    opt Any required header (supplier, invoice_no, currency, total) is null
+        EXT->>LLM: Pass 2: MissingFieldsVerification (missing fields only)
+        LLM-->>EXT: Verified fields + usage (merged & summed)
+    end
+    EXT-->>API: ExtractionResult (raw fields + summed meta/cost)
+    API->>VAL: validate_invoice(raw)
+    Note over VAL: Exact Decimal, date/leap-day checks, ISO 4217 currency, required fields, sum(items)+tax==total
+    VAL-->>API: ValidatedInvoice (accepted or rejected + reason)
+    API->>DB: save_invoice(...) in 1 atomic transaction
+    DB-->>API: InvoiceResponse (UUID + created_at)
+    API-->>C: HTTP 201 Created (JSON)
+```
+
+#### PostgreSQL Entity-Relationship Schema
+```mermaid
+erDiagram
+    INVOICES ||--o{ INVOICE_LINE_ITEMS : "has (ON DELETE CASCADE)"
+    INVOICES {
+        uuid id PK "gen_random_uuid()"
+        text source_filename
+        text raw_text "NOT NULL"
+        text status "CHECK accepted | rejected"
+        text rejection_reason
+        text supplier_name
+        text invoice_number
+        date invoice_date
+        text invoice_date_raw
+        text currency "TEXT"
+        numeric_20_2 total
+        numeric_20_2 tax_amount
+        text provider "gemini | local"
+        text model_name
+        int input_tokens
+        int cached_tokens
+        int output_tokens
+        int thought_tokens
+        numeric_12_8 cost_usd
+        int latency_ms
+        timestamptz created_at
+    }
+    INVOICE_LINE_ITEMS {
+        bigserial id PK
+        uuid invoice_id FK
+        int line_index "UNIQUE(invoice_id, line_index)"
+        text description
+        numeric_20_4 quantity
+        numeric_20_2 unit_price
+        numeric_20_2 amount
+    }
+```
+
+</details>
+
+---
+
 ## Quick Start (One Command)
 
 ### 1. Configure Environment
@@ -81,6 +188,8 @@ curl -s -X POST http://localhost:8000/invoices \
 ---
 
 ## Benchmark Results (`samples_v0.1`)
+
+![Empirical Optimization & Cloud vs. On-Premise Benchmark](./docs/images/benchmark-results.jpg)
 
 Both providers were evaluated end-to-end against `POST /invoices` using the exact same extraction prompt, schema, targeted missing-header verification pass, and deterministic validator:
 
