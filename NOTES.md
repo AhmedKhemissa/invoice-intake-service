@@ -15,6 +15,7 @@
    - Retrying non-retryable `4xx` errors (`401`/`404`) and dropping `cached_tokens` on `GET /invoices/{id}`.
    - `qwen2.5:7b` forgetting 2024 is a leap year on `29/02/2024` (fixed with deterministic unambiguous raw-date recovery in `app/validator.py`, while still rejecting non-leap `29/02/2026` and hyphenated `31-Feb-2026`).
    - Live prompt injection tricked the 7B model into returning `total=0.01`, and our deterministic total-sum gate caught and rejected it — confirming why validation must stay in code.
+   - Clean-slate non-root Docker testing caught a root-owned `/tmp/uv-cache` permission error for `appuser`; fixed image ownership, serialized startup migrations with `pg_advisory_xact_lock`, pooled the local `httpx.Client`, and set `gemini-3.5-flash-lite` as the default cloud model.
 
 ## Cloud vs. On-Premise Benchmark (`samples_v0.1`)
 

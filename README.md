@@ -3,7 +3,8 @@
 A containerized HTTP service that extracts structured fields from supplier invoice text using a pluggable LLM provider (**Google Gemini** by default, or an **on-premise Ollama / vLLM** server), validates the extracted data deterministically with exact `Decimal` arithmetic, persists every result (`accepted` or `rejected`) in PostgreSQL, and evaluates accuracy and cost per document against the 10 sample invoices.
 
 ## Deliverables Included
-- [SPEC.md](./SPEC.md) — Architecture, contracts, validation rules, and schema authored prior to implementation (see commit `c879a8e`).
+- [SPEC.md](./SPEC.md) — Architecture, contracts, validation rules, and schema authored prior to implementation (root commit `c879a8e`).
+- [PROMPTS.md](./PROMPTS.md) — Agent session and prompt history log across design, optimization, and hardening.
 - [NOTES.md](./NOTES.md) — Half-page engineering reflection: what the agent got wrong, what was corrected, and a two-day production roadmap.
 - [AGENTS.md](./AGENTS.md) — Concise repository map and invariants for fast agent-assisted changes.
 
@@ -23,7 +24,7 @@ docker compose up -d --build
 ```
 - API listens on `http://localhost:8000` (Swagger UI at `http://localhost:8000/docs`).
 - Health check: `curl http://localhost:8000/health` → `{"status":"ok","database":"ok"}`.
-- Database schema (`migrations/001_init.sql`) is applied automatically and idempotently on startup.
+- Database migrations (`migrations/001_init.sql`, `migrations/002_hardening.sql`) are applied automatically and idempotently under a PostgreSQL advisory lock on startup.
 
 ### 3. Run the 10-Sample Evaluation (One Command)
 ```bash
@@ -32,7 +33,7 @@ make eval
 ```
 This sends all 10 invoices in `samples_v0.1/invoices/` through the live `POST /invoices` endpoint, compares all 8 required fields against `samples_v0.1/expected.json`, and prints per-field accuracy and per-document cost.
 
-### 4. Run Offline Unit & API Tests
+### 4. Run Offline Unit, API & Edge-Case Tests (51 tests)
 ```bash
 make test
 # Equivalent: docker compose exec -T api pytest -v
